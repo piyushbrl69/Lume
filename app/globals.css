@@ -145,3 +145,14 @@ body {
   --color-indigo-600: #e11d48;
   --color-indigo-900: #6e1429;
 }
+/* Hide scrollbar visually while preserving scroll functionality */
+.no-scrollbar::-webkit-scrollbar,
+.custom-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar,
+.custom-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;     /* Firefox */
+}
