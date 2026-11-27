@@ -20,21 +20,24 @@ export default function Sidebar() {
     { name: 'Notes', href: '/notes', icon: <StickyNote size={20} /> },
     { name: 'Focus', href: '/focus', icon: <Timer size={20} /> },
     { name: 'History', href: '/history', icon: <History size={20} /> },
-    
     { name: 'AI Quiz', href: '/quiz', icon: <BrainCircuit size={20} /> },
     { name: 'RoadMap', href: '/roadmap', icon: <Map size={20} /> },
     { name: 'Tools', href: '/tools', icon: <Wrench size={20} /> },
     { name: 'About', href: '/about', icon: <Info size={20} /> },
     { name: 'Help', href: '/help', icon: <HandHelping size={20} /> },
-    
   ];
 
   const themes: { id: Theme; label: string; swatch: string }[] = [
+    // Row 1: Light & Tinted Paper Modes
     { id: 'light', label: 'Light', swatch: 'bg-slate-100 border-slate-300' },
     { id: 'sepia', label: 'Sepia', swatch: 'bg-[#eaddc5] border-[#d0c1a5]' },
+    { id: 'matcha', label: 'Matcha', swatch: 'bg-[#d8ebde] border-[#a4bfa9]' },
+    // Row 1-2: Dark & Atmosphere Modes
     { id: 'dark', label: 'Dark', swatch: 'bg-slate-800 border-slate-600' },
     { id: 'midnight', label: 'OLED', swatch: 'bg-black border-slate-800' },
-    
+    { id: 'forest', label: 'Forest', swatch: 'bg-[#10261d] border-[#254034]' },
+    { id: 'nord', label: 'Nord', swatch: 'bg-[#252c3b] border-[#4c566a]' },
+    { id: 'rosewood', label: 'Rosewood', swatch: 'bg-[#291724] border-[#523249]' },
   ];
 
   return (
@@ -103,7 +106,6 @@ export default function Sidebar() {
                 onClick={() => setMobileOpen(false)}
                 className="relative block rounded-xl outline-none"
               >
-                {/* The Magic Sliding Background */}
                 {isActive && (
                   <motion.div
                     layoutId="sidebar-active-pill"
@@ -113,9 +115,8 @@ export default function Sidebar() {
                   />
                 )}
                 
-                {/* The Icon and Text */}
                 <motion.div 
-                  whileHover={{ x: isActive ? 0 : 4 }} // Gentle slide right on hover if not active
+                  whileHover={{ x: isActive ? 0 : 4 }}
                   className={`relative z-10 flex items-center gap-3 px-4 py-3 font-medium transition-colors duration-200 ${
                     isActive
                       ? 'text-indigo-700 dark:text-indigo-400'
@@ -143,14 +144,14 @@ export default function Sidebar() {
               Appearance
             </div>
             
-            <div className="grid grid-cols-4 gap-2 relative">
+            <div className="grid grid-cols-4 gap-2.5 relative px-1">
               {themes.map((t) => {
                 const isSelected = theme === t.id;
                 return (
                   <motion.button
                     key={t.id}
                     onClick={() => setTheme(t.id)}
-                    whileHover={{ scale: 1.1 }}
+                    whileHover={{ scale: 1.12 }}
                     whileTap={{ scale: 0.9 }}
                     title={t.label}
                     className={`relative w-full aspect-square rounded-full border-2 transition-colors group overflow-hidden ${t.swatch} ${
@@ -160,7 +161,6 @@ export default function Sidebar() {
                     }`}
                     aria-label={`Switch to ${t.label} theme`}
                   >
-                    {/* Animated Selection Ring */}
                     {isSelected && (
                       <motion.div 
                         layoutId="theme-selection-ring"
@@ -177,7 +177,7 @@ export default function Sidebar() {
               key={theme}
               initial={{ opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-2 text-center text-[10px] font-medium text-slate-400"
+              className="mt-2.5 text-center text-[10px] font-bold tracking-wide text-slate-400"
             >
               {themes.find(t => t.id === theme)?.label} Mode
             </motion.div>

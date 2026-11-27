@@ -7,19 +7,16 @@
    GLOBAL SMOOTHNESS & UTILITIES
    ========================================= */
 
-/* Smoothly transition background/colors when changing themes */
 body {
   transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1), 
               color 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Premium Text Selection (Highlights text in your primary indigo) */
 ::selection {
   background-color: var(--color-indigo-500);
   color: #ffffff;
 }
 
-/* Define Custom Animations in Tailwind v4 */
 @theme {
   --animate-fade-in: fade-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-slide-up: slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -44,48 +41,107 @@ body {
 
 /* =========================================
    THEME OVERRIDES
-   Redefines Tailwind's default palette 
-   without needing to change JSX classes!
    ========================================= */
 
-/* MIDNIGHT MODE (Pure OLED Black & Neon Blue Accent) */
+/* 1. MIDNIGHT MODE (Pure OLED Black & Neon Blue Accent) */
 :root[data-theme="midnight"] {
   --color-slate-950: #000000;
   --color-slate-900: #0a0a0a;
   --color-slate-800: #171717;
   --color-slate-700: #262626;
   
-  /* Shift indigo to a brighter neon sky blue for contrast against pitch black */
   --color-indigo-400: #38bdf8;
   --color-indigo-500: #0ea5e9;
   --color-indigo-600: #0284c7;
   --color-indigo-900: #0c4a6e;
 }
 
-/* SEPIA MODE (Warm Reading Mode) */
+/* 2. SEPIA MODE (Warm Reading Mode) */
 :root[data-theme="sepia"] {
-  /* Warm paper backgrounds */
   --color-slate-50: #f4ecd8;
   --color-slate-100: #eaddc5;
   --color-slate-200: #d0c1a5;
   
-  /* Earthy borders and secondary text */
   --color-slate-300: #bba98a;
   --color-slate-400: #9e8a6a;
   --color-slate-500: #7d6a4d;
   
-  /* Deep brown primary text */
   --color-slate-600: #625139;
   --color-slate-700: #4f412e;
   --color-slate-800: #3f3425;
   --color-slate-900: #332a1e;
   --color-slate-950: #201a11;
 
-  /* Shift indigo to a warm amber/rust */
   --color-indigo-50: #f9eadd;
   --color-indigo-100: #f0d0b5;
   --color-indigo-400: #c97a4a;
   --color-indigo-500: #b55f2b;
   --color-indigo-600: #93451c;
   --color-indigo-700: #7a3615;
+}
+
+/* 3. MATCHA MODE (Crisp Botanical Light & Jade Accent) */
+:root[data-theme="matcha"] {
+  --color-slate-50: #f2f7f3;
+  --color-slate-100: #e2ede5;
+  --color-slate-200: #c5d9cb;
+
+  --color-slate-300: #a4bfa9;
+  --color-slate-400: #7d9c84;
+  --color-slate-500: #5c7a63;
+
+  --color-slate-600: #435c49;
+  --color-slate-700: #314536;
+  --color-slate-800: #213025;
+  --color-slate-900: #162119;
+  --color-slate-950: #0c140e;
+
+  --color-indigo-50: #e6f5ec;
+  --color-indigo-100: #c4e8d2;
+  --color-indigo-400: #34a868;
+  --color-indigo-500: #1e8c50;
+  --color-indigo-600: #156e3e;
+  --color-indigo-700: #105731;
+}
+
+/* 4. FOREST MODE (Deep Evergreen Dark & Mint Accent) */
+:root[data-theme="forest"] {
+  --color-slate-950: #09120e;
+  --color-slate-900: #101e18;
+  --color-slate-800: #1a2e25;
+  --color-slate-700: #254034;
+  --color-slate-400: #87a898;
+
+  --color-indigo-400: #34d399;
+  --color-indigo-500: #10b981;
+  --color-indigo-600: #059669;
+  --color-indigo-900: #064e3b;
+}
+
+/* 5. NORD MODE (Arctic Blue-Grey & Frost Cyan Accent) */
+:root[data-theme="nord"] {
+  --color-slate-950: #1e2430;
+  --color-slate-900: #252c3b;
+  --color-slate-800: #313a4d;
+  --color-slate-700: #3e4961;
+  --color-slate-400: #93a1bd;
+
+  --color-indigo-400: #88c0d0;
+  --color-indigo-500: #5e9fb5;
+  --color-indigo-600: #498399;
+  --color-indigo-900: #2b4c59;
+}
+
+/* 6. ROSEWOOD MODE (Velvet Plum Dark & Warm Coral-Rose Accent) */
+:root[data-theme="rosewood"] {
+  --color-slate-950: #140c12;
+  --color-slate-900: #1f131c;
+  --color-slate-800: #2e1d29;
+  --color-slate-700: #402939;
+  --color-slate-400: #ad8ba3;
+
+  --color-indigo-400: #fb7185;
+  --color-indigo-500: #f43f5e;
+  --color-indigo-600: #e11d48;
+  --color-indigo-900: #6e1429;
 }

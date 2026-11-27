@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, Circle, Plus, Trash2, Flame, Calendar, Repeat } from 'lucide-react';
+import { CheckCircle2, Circle, Plus, Trash2, Repeat, Sun, ListTodo, ArrowRight, Sparkles } from 'lucide-react';
 import { Task, TaskFrequency } from '@/app/HomeClient';
 import { motion, AnimatePresence, Variants } from 'framer-motion';
 
 interface DailyChecklistProps {
   tasks: Task[];
   existingSubjects: string[];
-  
   onToggleTask: (id: string) => void;
   onAddTask: (text: string, subject: string, frequency: TaskFrequency) => void;
   onDeleteTask: (id: string) => void;
@@ -30,180 +29,379 @@ const getSubjectColor = (subject: string) => {
   return colors[Math.abs(hash) % colors.length];
 };
 
-// Animation Variants for the staggered list
 const listVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: { staggerChildren: 0.08 }
+    transition: { staggerChildren: 0.06 }
   }
 };
 
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 15, scale: 0.95 },
+  hidden: { opacity: 0, y: 12, scale: 0.97 },
   show: { 
     opacity: 1, y: 0, scale: 1, 
     transition: { type: "spring", stiffness: 300, damping: 24 } 
   },
-  exit: { opacity: 0, scale: 0.9, transition: { duration: 0.2 } }
+  exit: { opacity: 0, scale: 0.92, transition: { duration: 0.15 } }
 };
 
 export default function DailyChecklist({ 
   tasks, 
   existingSubjects, 
-  
   onToggleTask, 
   onAddTask, 
   onDeleteTask 
 }: DailyChecklistProps) {
+  const [viewMode, setViewMode] = useState<'routine' | 'morning'>('routine');
   const [newTaskText, setNewTaskText] = useState('');
   const [newSubject, setNewSubject] = useState('');
   const [frequency, setFrequency] = useState<TaskFrequency>('once');
   const [mounted, setMounted] = useState(false);
 
-  // Hydration fix
+  // Persist user's preferred mode across reloads
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      setMounted(true);
-    });
+    const savedMode = localStorage.getItem('lume-checklist-mode') as 'routine' | 'morning';
+    if (savedMode === 'morning' || savedMode === 'routine') {
+      setViewMode(savedMode);
+    }
+    const frame = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  const switchMode = (mode: 'routine' | 'morning') => {
+    setViewMode(mode);
+    localStorage.setItem('lume-checklist-mode', mode);
+  };
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTaskText.trim()) return;
-    const subjectToUse = newSubject.trim() || 'General';
-    onAddTask(newTaskText, subjectToUse, frequency);
+    
+    // In Morning Plan mode, default to 'General' & 'once' for rapid-fire entry
+    const subjectToUse = viewMode === 'morning' ? 'Morning Plan' : (newSubject.trim() || 'General');
+    const freqToUse = viewMode === 'morning' ? 'once' : frequency;
+    
+    onAddTask(newTaskText, subjectToUse, freqToUse);
     setNewTaskText('');
   };
 
+  // Separate tasks for Morning Sequential Flow
+  const pendingTasks = tasks.filter(t => !t.completed);
+  const completedTasks = tasks.filter(t => t.completed);
+  const activeTask = pendingTasks[0]; // The #1 immediate task to focus on
+  const queuedTasks = pendingTasks.slice(1);
+
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-800">
+      
+      {/* HEADER + MODE SWITCHER */}
       <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
-        <h2 className="text-xl font-bold text-slate-800 dark:text-white">Daily Mission</h2>
-        
-        {/* Animated Streak Indicator */}
-        
+        <div>
+          <h2 className="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+            {viewMode === 'morning' ? 'Morning Queue' : 'Daily Mission'}
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            {viewMode === 'morning' 
+              ? 'Plan your day and knock tasks out one by one.' 
+              : 'Manage subject goals and recurring routines.'}
+          </p>
+        </div>
+
+        {/* Segmented Pill Toggle */}
+        <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200/60 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => switchMode('routine')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              viewMode === 'routine'
+                ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+            }`}
+          >
+            <ListTodo size={14} />
+            Routine
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode('morning')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              viewMode === 'morning'
+                ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+            }`}
+          >
+            <Sun size={14} />
+            Morning Plan
+          </button>
+        </div>
       </div>
 
+      {/* INPUT FORM (Adapts to active mode) */}
       <form onSubmit={handleAdd} className="flex flex-col sm:flex-row gap-2 mb-6">
         <input 
           type="text" 
-          placeholder="Add a new mission..." 
+          placeholder={viewMode === 'morning' ? "What's on your agenda this morning? (Press Enter)..." : "Add a new mission..."}
           value={newTaskText}
           onChange={(e) => setNewTaskText(e.target.value)}
-          className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white text-sm"
+          className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white text-sm"
         />
         
-        <input 
-          list="subject-list"
-          placeholder="Subject..."
-          value={newSubject}
-          onChange={(e) => setNewSubject(e.target.value)}
-          className="w-full sm:w-28 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white text-sm"
-        />
-        <datalist id="subject-list">
-          {existingSubjects.map(sub => (
-            <option key={sub} value={sub} />
-          ))}
-        </datalist>
+        {viewMode === 'routine' && (
+          <>
+            <input 
+              list="subject-list"
+              placeholder="Subject..."
+              value={newSubject}
+              onChange={(e) => setNewSubject(e.target.value)}
+              className="w-full sm:w-28 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white text-sm"
+            />
+            <datalist id="subject-list">
+              {existingSubjects.map(sub => (
+                <option key={sub} value={sub} />
+              ))}
+            </datalist>
 
-        {/* Frequency Select */}
-        <select
-          value={frequency}
-          onChange={(e) => setFrequency(e.target.value as TaskFrequency)}
-          className="w-full sm:w-32 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 dark:text-slate-300 text-sm font-medium cursor-pointer"
-        >
-          <option value="once">Once</option>
-          <option value="daily">Daily</option>
-          <option value="weekdays">Weekdays</option>
-          <option value="weekends">Weekends</option>
-        </select>
+            <select
+              value={frequency}
+              onChange={(e) => setFrequency(e.target.value as TaskFrequency)}
+              className="w-full sm:w-32 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 dark:text-slate-300 text-sm font-medium cursor-pointer"
+            >
+              <option value="once">Once</option>
+              <option value="daily">Daily</option>
+              <option value="weekdays">Weekdays</option>
+              <option value="weekends">Weekends</option>
+            </select>
+          </>
+        )}
 
         <motion.button 
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.96 }}
           type="submit" 
-          className="bg-indigo-600 hover:bg-indigo-700 text-white p-2.5 rounded-xl transition-colors shrink-0 flex justify-center"
+          className={`px-4 py-2.5 rounded-xl font-bold text-sm text-white transition-colors shrink-0 flex items-center justify-center gap-1.5 ${
+            viewMode === 'morning' 
+              ? 'bg-amber-500 hover:bg-amber-600' 
+              : 'bg-indigo-600 hover:bg-indigo-700'
+          }`}
         >
-          <Plus size={20} />
+          <Plus size={18} />
+          {viewMode === 'morning' && <span>Queue</span>}
         </motion.button>
       </form>
 
-      <motion.div 
-        variants={listVariants}
-        initial="hidden"
-        animate="show"
-        className="space-y-3"
-      >
-        <AnimatePresence mode="popLayout">
-          {tasks.length === 0 ? (
-            <motion.p 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }}
-              className="text-center text-slate-500 py-4 text-sm italic"
-            >
-              No missions for today. Take a break!
-            </motion.p>
-          ) : (
-            tasks.map(task => (
-              <motion.div 
-                layout // MAGIC LAYOUT: smoothly animates siblings when one gets deleted
-                variants={itemVariants}
-                initial="hidden"
-                animate="show"
-                exit="exit"
-                key={task.id} 
-                className={`group flex items-center justify-between p-4 rounded-2xl border transition-colors cursor-pointer ${
-                  task.completed 
-                    ? 'bg-slate-50 border-slate-100 dark:bg-slate-950/50 dark:border-slate-800/50 opacity-60' 
-                    : 'bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'
-                }`}
-                onClick={() => onToggleTask(task.id)}
-              >
-                <div className="flex items-center gap-4">
-                  <motion.button 
-                    whileTap={{ scale: 0.8 }} // Squish effect when checking circle
-                    className={`shrink-0 transition-colors ${task.completed ? 'text-indigo-500' : 'text-slate-400 hover:text-indigo-500'}`}
+      {/* TASK LIST AREA */}
+      <AnimatePresence mode="wait">
+        {viewMode === 'routine' ? (
+          /* ==========================================
+             VIEW 1: STANDARD ROUTINE LIST
+          ========================================== */
+          <motion.div 
+            key="routine-view"
+            variants={listVariants}
+            initial="hidden"
+            animate="show"
+            exit={{ opacity: 0 }}
+            className="space-y-3"
+          >
+            <AnimatePresence mode="popLayout">
+              {tasks.length === 0 ? (
+                <motion.p 
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  className="text-center text-slate-500 py-6 text-sm italic"
+                >
+                  No missions for today. Take a break!
+                </motion.p>
+              ) : (
+                tasks.map(task => (
+                  <motion.div 
+                    layout
+                    variants={itemVariants}
+                    initial="hidden"
+                    animate="show"
+                    exit="exit"
+                    key={task.id} 
+                    className={`group flex items-center justify-between p-4 rounded-2xl border transition-colors cursor-pointer ${
+                      task.completed 
+                        ? 'bg-slate-50 border-slate-100 dark:bg-slate-950/50 dark:border-slate-800/50 opacity-60' 
+                        : 'bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'
+                    }`}
+                    onClick={() => onToggleTask(task.id)}
                   >
-                    {task.completed ? <CheckCircle2 size={24} /> : <Circle size={24} />}
-                  </motion.button>
-                  
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md inline-block ${getSubjectColor(task.subject)}`}>
-                        {task.subject}
-                      </span>
+                    <div className="flex items-center gap-4">
+                      <motion.button 
+                        whileTap={{ scale: 0.8 }}
+                        className={`shrink-0 transition-colors ${task.completed ? 'text-indigo-500' : 'text-slate-400 hover:text-indigo-500'}`}
+                      >
+                        {task.completed ? <CheckCircle2 size={24} /> : <Circle size={24} />}
+                      </motion.button>
+                      
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md inline-block ${getSubjectColor(task.subject)}`}>
+                            {task.subject}
+                          </span>
 
-                      {/* Schedule Badge */}
-                      {task.frequency && task.frequency !== 'once' && (
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded-md border border-indigo-100 dark:border-indigo-900/50 capitalize">
-                          <Repeat size={10} />
-                          {task.frequency}
-                        </span>
-                      )}
+                          {task.frequency && task.frequency !== 'once' && (
+                            <span className="flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded-md border border-indigo-100 dark:border-indigo-900/50 capitalize">
+                              <Repeat size={10} />
+                              {task.frequency}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className={`font-medium text-sm sm:text-base transition-colors ${task.completed ? 'text-slate-500 line-through' : 'text-slate-800 dark:text-slate-200'}`}>
+                          {task.text}
+                        </p>
+                      </div>
                     </div>
 
-                    <p className={`font-medium text-sm sm:text-base transition-colors ${task.completed ? 'text-slate-500 line-through' : 'text-slate-800 dark:text-slate-200'}`}>
-                      {task.text}
-                    </p>
-                  </div>
-                </div>
+                    <motion.button 
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={(e) => { e.stopPropagation(); onDeleteTask(task.id); }}
+                      className="text-slate-400 hover:text-rose-500 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity p-2"
+                    >
+                      <Trash2 size={18} />
+                    </motion.button>
+                  </motion.div>
+                ))
+              )}
+            </AnimatePresence>
+          </motion.div>
+        ) : (
+          /* ==========================================
+             VIEW 2: MORNING ONE-BY-ONE SEQUENTIAL FLOW
+          ========================================== */
+          <motion.div
+            key="morning-view"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-5"
+          >
+            {tasks.length === 0 ? (
+              <div className="text-center py-8 bg-amber-50/40 dark:bg-amber-950/10 rounded-2xl border border-dashed border-amber-200 dark:border-amber-900/40">
+                <Sun className="mx-auto text-amber-500 mb-2" size={24} />
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Start your morning strong.</p>
+                <p className="text-xs text-slate-400 mt-1">Add your tasks above to build your step-by-step queue.</p>
+              </div>
+            ) : (
+              <>
+                {/* 1. CURRENT ACTIVE FOCUS CARD */}
+                {activeTask ? (
+                  <motion.div
+                    layout
+                    key={activeTask.id}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="p-5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/60 dark:from-amber-950/30 dark:to-slate-900 border-2 border-amber-400/70 dark:border-amber-600/50 shadow-sm relative group"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400 bg-amber-200/60 dark:bg-amber-900/50 px-2.5 py-1 rounded-md">
+                        <ArrowRight size={12} /> Up Next (1 of {pendingTasks.length} left)
+                      </span>
+                      <button
+                        onClick={() => onDeleteTask(activeTask.id)}
+                        className="text-slate-400 hover:text-rose-500 p-1 transition-colors"
+                        title="Remove task"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
 
-                <motion.button 
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.9 }}
-                  onClick={(e) => { e.stopPropagation(); onDeleteTask(task.id); }}
-                  className="text-slate-400 hover:text-rose-500 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity p-2"
-                >
-                  <Trash2 size={18} />
-                </motion.button>
-              </motion.div>
-            ))
-          )}
-        </AnimatePresence>
-      </motion.div>
+                    <div className="flex items-center justify-between gap-4">
+                      <p className="text-base sm:text-lg font-bold text-slate-800 dark:text-white leading-snug">
+                        {activeTask.text}
+                      </p>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.92 }}
+                        onClick={() => onToggleTask(activeTask.id)}
+                        className="shrink-0 flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition-colors"
+                      >
+                        <CheckCircle2 size={18} />
+                        Done
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <div className="p-5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40 text-center">
+                    <Sparkles className="mx-auto text-emerald-500 mb-1.5" size={22} />
+                    <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">All morning tasks cleared!</p>
+                    <p className="text-xs text-emerald-600/80 dark:text-emerald-400/70 mt-0.5">Add more above or enjoy your free time.</p>
+                  </div>
+                )}
+
+                {/* 2. UPCOMING QUEUE */}
+                {queuedTasks.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">
+                      Queued Next ({queuedTasks.length})
+                    </p>
+                    <div className="space-y-2">
+                      {queuedTasks.map((task, idx) => (
+                        <div
+                          key={task.id}
+                          onClick={() => onToggleTask(task.id)}
+                          className="group flex items-center justify-between p-3 rounded-xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800/80 hover:border-amber-300 dark:hover:border-amber-800 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="w-5 h-5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-[10px] font-bold text-slate-500 flex items-center justify-center shrink-0">
+                              {idx + 2}
+                            </span>
+                            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                              {task.text}
+                            </span>
+                          </div>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onDeleteTask(task.id); }}
+                            className="text-slate-400 hover:text-rose-500 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1 transition-opacity"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. COMPLETED ITEMS */}
+                {completedTasks.length > 0 && (
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">
+                      Completed ({completedTasks.length})
+                    </p>
+                    <div className="space-y-1.5">
+                      {completedTasks.map(task => (
+                        <div
+                          key={task.id}
+                          onClick={() => onToggleTask(task.id)}
+                          className="group flex items-center justify-between px-3 py-2 rounded-xl opacity-55 hover:opacity-80 transition-opacity cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                            <span className="text-xs sm:text-sm font-medium text-slate-500 line-through">
+                              {task.text}
+                            </span>
+                          </div>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onDeleteTask(task.id); }}
+                            className="text-slate-400 hover:text-rose-500 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
