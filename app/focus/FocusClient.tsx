@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { Play, Pause, RotateCcw, Plus, Coffee, Brain, Settings2, ChevronLeft, ChevronRight, Timer, Clock, ArrowLeft, PlusCircle, Check } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Play, Pause, RotateCcw, Plus, Coffee, Brain, Settings2, ChevronLeft, ChevronRight, Timer, Clock, ArrowLeft, PlusCircle, Check, BarChart3, ArrowUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { format, subDays, isSameDay, parseISO } from 'date-fns';
@@ -57,6 +57,17 @@ export default function FocusPage() {
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualMinutes, setManualMinutes] = useState('');
   const [manualHour, setManualHour] = useState(new Date().getHours());
+
+  // Ref for smooth scrolling to Study History on mobile
+  const historySectionRef = useRef<HTMLDivElement>(null);
+
+  const scrollToHistory = () => {
+    historySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // 1. INITIAL LOAD
   useEffect(() => {
@@ -350,32 +361,46 @@ export default function FocusPage() {
   const maxHourlySecs = Math.max(...hourlyData.map(h => h.secs), 1);
 
   return (
-    <main className="p-4 sm:p-6 md:p-8 max-w-5xl mx-auto min-h-screen flex flex-col">
+    <main className="p-3.5 sm:p-6 md:p-8 max-w-5xl mx-auto min-h-screen flex flex-col">
 
-      <header className="mb-6 sm:mb-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+      {/* COMPACT MOBILE HEADER + QUICK-JUMP BUTTON */}
+      <header className="mb-4 sm:mb-8 flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-white">Deep Focus</h1>
-          <p className="text-slate-500 mt-2 text-sm sm:text-base">Track your dedicated study sessions.</p>
+          <h1 className="text-xl sm:text-3xl font-bold text-slate-800 dark:text-white">Deep Focus</h1>
+          <p className="text-slate-500 mt-0.5 sm:mt-1.5 text-xs sm:text-base hidden sm:block">Track your dedicated study sessions.</p>
         </div>
-        <div className="text-left md:text-right">
-          <p className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-1">Studied Today</p>
-          <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
-            {todayHours > 0 && `${todayHours}h `}{todayMinutes}m
-          </p>
-          {lifetimeHours > 0 && (
-            <p className="text-xs font-semibold text-slate-500 mt-1 uppercase tracking-widest">
-              {lifetimeHours}h Lifetime Total
+
+        <div className="flex items-center gap-2.5 sm:gap-4 ml-auto">
+          {/* Mobile Quick-Jump Pill to Study History */}
+          <button
+            onClick={scrollToHistory}
+            className="lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50 text-[11px] font-bold active:scale-95 transition-transform"
+            title="Jump to Study History"
+          >
+            <BarChart3 size={14} />
+            <span>Stats</span>
+          </button>
+
+          <div className="text-right">
+            <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Today</p>
+            <p className="text-base sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 leading-tight">
+              {todayHours > 0 && `${todayHours}h `}{todayMinutes}m
             </p>
-          )}
+            {lifetimeHours > 0 && (
+              <p className="hidden sm:block text-[11px] font-semibold text-slate-500 mt-0.5 uppercase tracking-widest">
+                {lifetimeHours}h Lifetime Total
+              </p>
+            )}
+          </div>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8 flex-1">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8 flex-1">
 
-        {/* Timer Section */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col items-center justify-center min-h-[420px] sm:min-h-[500px] relative">
+        {/* Timer Section - Streamlined for mobile */}
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col items-center justify-center min-h-[340px] sm:min-h-[500px] relative">
 
-          <div className={`absolute top-5 sm:top-8 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+          <div className={`mt-1 sm:mt-0 sm:absolute sm:top-8 px-3 py-1 sm:px-4 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-4 sm:mb-0 ${
             mode === 'focus' 
               ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-400' 
               : mode === 'stopwatch'
@@ -385,7 +410,7 @@ export default function FocusPage() {
             {mode === 'focus' ? 'Focus Mode' : mode === 'stopwatch' ? 'Stopwatch Active' : 'Break Mode'}
           </div>
 
-          <div className={`text-[3.5rem] sm:text-[6rem] md:text-[8rem] leading-none font-black tracking-tight mb-8 sm:mb-12 tabular-nums ${
+          <div className={`text-[3.25rem] sm:text-[6rem] md:text-[8rem] leading-none font-black tracking-tight my-4 sm:my-0 sm:mb-12 tabular-nums ${
             mode === 'break' 
               ? 'text-emerald-500 dark:text-emerald-400' 
               : mode === 'stopwatch'
@@ -395,10 +420,11 @@ export default function FocusPage() {
             {mounted ? `${minutesDisplay.toString().padStart(2, '0')}:${secondsDisplay.toString().padStart(2, '0')}` : "25:00"}
           </div>
 
-          <div className="flex gap-4 mb-8 sm:mb-12">
+          {/* Primary Play/Pause & Reset Controls - Sized cleanly for mobile */}
+          <div className="flex items-center gap-2.5 sm:gap-4 mb-5 sm:mb-12">
             <button
               onClick={toggleTimer}
-              className={`flex items-center gap-2 px-5 sm:px-8 py-3 sm:py-4 rounded-2xl font-bold text-base sm:text-lg transition-transform active:scale-95 ${
+              className={`flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-2.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-sm sm:text-lg transition-transform active:scale-95 ${
                 isRunning
                   ? 'bg-rose-100 text-rose-600 hover:bg-rose-200 dark:bg-rose-900/30 dark:text-rose-500'
                   : mode === 'break'
@@ -408,76 +434,78 @@ export default function FocusPage() {
                       : 'bg-indigo-600 text-white hover:bg-indigo-700'
               }`}
             >
-              {isRunning ? <Pause size={22} /> : <Play size={22} className="ml-1" />}
+              {isRunning ? <Pause size={18} className="sm:w-[22px] sm:h-[22px]" /> : <Play size={18} className="ml-0.5 sm:w-[22px] sm:h-[22px]" />}
               {isRunning ? 'Pause' : (mode === 'break' ? 'Start Break' : mode === 'stopwatch' ? 'Start Stopwatch' : 'Start Focus')}
             </button>
             <button
               onClick={resetTimer}
-              className="bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 p-3 sm:p-4 rounded-2xl transition-transform active:scale-95"
+              className="bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition-transform active:scale-95"
+              aria-label="Reset Timer"
             >
-              <RotateCcw size={22} />
+              <RotateCcw size={18} className="sm:w-[22px] sm:h-[22px]" />
             </button>
           </div>
 
-          <div className="w-full max-w-md border-t border-slate-100 dark:border-slate-800 pt-6">
-            <p className="text-center text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Adjust Timer</p>
+          {/* Preset & Custom Controls - Compact Mobile Grid */}
+          <div className="w-full max-w-md border-t border-slate-100 dark:border-slate-800 pt-4 sm:pt-6">
+            <p className="text-center text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 sm:mb-4">Adjust Timer</p>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-2">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2 mb-2">
               <button 
                 onClick={() => setTime(25, 'focus')} 
-                className={`flex flex-col items-center p-3 rounded-xl transition-colors ${mode === 'focus' && timeLeft === 25 * 60 ? 'bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 font-bold border border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 dark:bg-slate-800/50 dark:hover:bg-indigo-900/30 dark:text-slate-400'}`}
+                className={`flex flex-col items-center py-2 px-1.5 sm:p-3 rounded-xl transition-colors ${mode === 'focus' && timeLeft === 25 * 60 ? 'bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 font-bold border border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 dark:bg-slate-800/50 dark:hover:bg-indigo-900/30 dark:text-slate-400'}`}
               >
-                <Brain size={20} className="mb-1" />
-                <span className="text-xs font-bold">25m</span>
+                <Brain size={16} className="mb-0.5 sm:mb-1 sm:w-5 sm:h-5" />
+                <span className="text-[11px] sm:text-xs font-bold">25m</span>
               </button>
 
               <button 
                 onClick={() => setTime(50, 'focus')} 
-                className={`flex flex-col items-center p-3 rounded-xl transition-colors ${mode === 'focus' && timeLeft === 50 * 60 ? 'bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 font-bold border border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 dark:bg-slate-800/50 dark:hover:bg-indigo-900/30 dark:text-slate-400'}`}
+                className={`flex flex-col items-center py-2 px-1.5 sm:p-3 rounded-xl transition-colors ${mode === 'focus' && timeLeft === 50 * 60 ? 'bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 font-bold border border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 dark:bg-slate-800/50 dark:hover:bg-indigo-900/30 dark:text-slate-400'}`}
               >
-                <Brain size={20} className="mb-1" />
-                <span className="text-xs font-bold">50m</span>
+                <Brain size={16} className="mb-0.5 sm:mb-1 sm:w-5 sm:h-5" />
+                <span className="text-[11px] sm:text-xs font-bold">50m</span>
               </button>
 
               <button 
                 onClick={() => setTime(5, 'break')} 
-                className={`flex flex-col items-center p-3 rounded-xl transition-colors ${mode === 'break' ? 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 font-bold border border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 dark:bg-slate-800/50 dark:hover:bg-emerald-900/30 dark:text-slate-400'}`}
+                className={`flex flex-col items-center py-2 px-1.5 sm:p-3 rounded-xl transition-colors ${mode === 'break' ? 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 font-bold border border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 dark:bg-slate-800/50 dark:hover:bg-emerald-900/30 dark:text-slate-400'}`}
               >
-                <Coffee size={20} className="mb-1" />
-                <span className="text-xs font-bold">Break</span>
+                <Coffee size={16} className="mb-0.5 sm:mb-1 sm:w-5 sm:h-5" />
+                <span className="text-[11px] sm:text-xs font-bold">Break</span>
               </button>
 
               <button 
                 onClick={activateStopwatch} 
-                className={`flex flex-col items-center p-3 rounded-xl transition-colors ${mode === 'stopwatch' ? 'bg-amber-50 dark:bg-amber-900/40 text-amber-600 font-bold border border-amber-200 dark:border-amber-800' : 'bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-600 dark:bg-slate-800/50 dark:hover:bg-amber-900/30 dark:text-slate-400'}`}
+                className={`flex flex-col items-center py-2 px-1.5 sm:p-3 rounded-xl transition-colors ${mode === 'stopwatch' ? 'bg-amber-50 dark:bg-amber-900/40 text-amber-600 font-bold border border-amber-200 dark:border-amber-800' : 'bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-600 dark:bg-slate-800/50 dark:hover:bg-amber-900/30 dark:text-slate-400'}`}
                 title="Stopwatch Mode"
               >
-                <Timer size={20} className="mb-1" />
-                <span className="text-xs font-bold">Stopwatch</span>
+                <Timer size={16} className="mb-0.5 sm:mb-1 sm:w-5 sm:h-5" />
+                <span className="text-[11px] sm:text-xs font-bold">Stopwatch</span>
               </button>
 
               <button 
                 onClick={() => addTime(5)} 
-                className="flex flex-col items-center p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 dark:bg-slate-800/50 dark:hover:bg-indigo-900/30 dark:text-slate-400 transition-colors"
+                className="flex flex-col items-center py-2 px-1.5 sm:p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 dark:bg-slate-800/50 dark:hover:bg-indigo-900/30 dark:text-slate-400 transition-colors col-span-2 sm:col-span-1"
               >
-                <Plus size={20} className="mb-1" />
-                <span className="text-xs font-bold">+5m</span>
+                <Plus size={16} className="mb-0.5 sm:mb-1 sm:w-5 sm:h-5" />
+                <span className="text-[11px] sm:text-xs font-bold">+5m</span>
               </button>
             </div>
 
-            <form onSubmit={handleCustomSet} className="flex gap-2 mt-3">
+            <form onSubmit={handleCustomSet} className="flex gap-1.5 sm:gap-2 mt-2 sm:mt-3">
               <div className="relative flex-1">
-                <Settings2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Settings2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="number"
-                  placeholder="Custom minutes..."
+                  placeholder="Custom mins..."
                   value={customMinutes}
                   onChange={(e) => setCustomMinutes(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white text-sm"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-8 pr-3 py-1.5 sm:py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white text-xs sm:text-sm"
                   min="1"
                 />
               </div>
-              <button type="submit" className="bg-slate-800 dark:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-slate-700 dark:hover:bg-slate-600 transition-colors">
+              <button type="submit" className="bg-slate-800 dark:bg-slate-700 text-white px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold hover:bg-slate-700 dark:hover:bg-slate-600 transition-colors">
                 Set
               </button>
             </form>
@@ -485,8 +513,11 @@ export default function FocusPage() {
           </div>
         </div>
 
-        {/* Analytics Card with Animated Views */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between overflow-hidden">
+        {/* Analytics Card with scroll anchor ref */}
+        <div 
+          ref={historySectionRef}
+          className="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between overflow-hidden"
+        >
           
           <AnimatePresence mode="wait">
             {selectedDayDetail ? (
@@ -499,7 +530,7 @@ export default function FocusPage() {
                 transition={{ duration: 0.2 }}
                 className="flex-1 flex flex-col"
               >
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
+                <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-100 dark:border-slate-800 mb-3 sm:mb-4">
                   <button
                     onClick={() => setSelectedDayDetail(null)}
                     className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors group"
@@ -507,24 +538,24 @@ export default function FocusPage() {
                     <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" />
                     Back to Week
                   </button>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Hourly View (24h)
+                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    Hourly (24h)
                   </span>
                 </div>
 
-                <div className="mb-4">
-                  <h3 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                <div className="mb-3 sm:mb-4">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
                     <Clock size={16} className="text-indigo-500" />
                     {format(selectedDayDetail.date, 'EEE, MMM do')}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Total: <span className="font-bold text-indigo-600 dark:text-indigo-400">{formatStudyTime(activeDayStat?.secondsStudied || selectedDayDetail.stat?.secondsStudied || 0)}</span>
                   </p>
                 </div>
 
                 {/* 24-Hour Vertical Bar Chart */}
                 <div className="flex-1 flex flex-col justify-end">
-                  <div className="flex items-end justify-between gap-1 h-36 border-b border-slate-100 dark:border-slate-800 pb-2">
+                  <div className="flex items-end justify-between gap-1 h-32 sm:h-36 border-b border-slate-100 dark:border-slate-800 pb-2">
                     {hourlyData.map(({ hour, secs }) => {
                       const heightPercent = secs === 0 ? 0 : Math.max((secs / maxHourlySecs) * 100, 8);
                       const hourLabel = format(new Date().setHours(hour, 0, 0, 0), 'ha');
@@ -566,20 +597,29 @@ export default function FocusPage() {
                 transition={{ duration: 0.2 }}
                 className="flex-1 flex flex-col"
               >
-                <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center justify-between mb-4 sm:mb-6">
                   <div>
-                    <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-white">Study History</h2>
-                    <p className="text-[11px] text-slate-400">Click a day for hourly distribution</p>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base sm:text-xl font-bold text-slate-800 dark:text-white">Study History</h2>
+                      <button
+                        onClick={scrollToTop}
+                        className="lg:hidden inline-flex items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-indigo-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md"
+                        title="Back to Timer"
+                      >
+                        <ArrowUp size={10} /> Timer
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-400">Tap a day for hourly breakdown</p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-0.5 sm:gap-1">
                     <button 
                       onClick={() => setWeekOffset(prev => prev + 1)}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                       title="Previous Week"
                     >
-                      <ChevronLeft size={20} />
+                      <ChevronLeft size={18} />
                     </button>
-                    <span className="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 w-[60px] text-center uppercase tracking-wider">
+                    <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 w-[54px] sm:w-[60px] text-center uppercase tracking-wider">
                       {weekOffset === 0 ? 'Current' : `${weekOffset}w ago`}
                     </span>
                     <button 
@@ -588,13 +628,13 @@ export default function FocusPage() {
                       className={`p-1.5 rounded-lg transition-colors ${weekOffset === 0 ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed' : 'text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                       title="Next Week"
                     >
-                      <ChevronRight size={20} />
+                      <ChevronRight size={18} />
                     </button>
                   </div>
                 </div>
 
                 <div className="flex-1 flex flex-col justify-end">
-                  <div className="flex items-end justify-between gap-2 h-40 sm:h-48 border-b border-slate-100 dark:border-slate-800 pb-2">
+                  <div className="flex items-end justify-between gap-2 h-32 sm:h-48 border-b border-slate-100 dark:border-slate-800 pb-2">
                     {chartData.map((data, index) => {
                       const heightPercent = data.seconds === 0 ? 0 : Math.max((data.seconds / maxSeconds) * 100, 5);
                       const isActualToday = weekOffset === 0 && index === 6;
@@ -610,7 +650,7 @@ export default function FocusPage() {
                             {formatStudyTime(data.seconds)}
                           </div>
                           <div
-                            className={`w-full max-w-[36px] rounded-t-md transition-all duration-300 group-hover:brightness-110 ${isActualToday ? 'bg-indigo-500' : 'bg-slate-200 dark:bg-slate-700'}`}
+                            className={`w-full max-w-[32px] sm:max-w-[36px] rounded-t-md transition-all duration-300 group-hover:brightness-110 ${isActualToday ? 'bg-indigo-500' : 'bg-slate-200 dark:bg-slate-700'}`}
                             style={{ height: `${heightPercent}%`, minHeight: data.seconds > 0 ? '4px' : '0px' }}
                           />
                         </button>
@@ -631,12 +671,12 @@ export default function FocusPage() {
           </AnimatePresence>
 
           {/* Manual Add Time Button */}
-          <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
+          <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
             <button
               onClick={() => setShowManualModal(true)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
+              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
             >
-              <PlusCircle size={15} />
+              <PlusCircle size={14} />
               Add Missed Study Session
             </button>
             <p className="text-[10px] text-center text-slate-400">
@@ -651,7 +691,7 @@ export default function FocusPage() {
       {/* Manual Entry Dialog */}
       {showManualModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 max-w-sm w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
                 <PlusCircle size={18} className="text-indigo-500" />
@@ -659,7 +699,7 @@ export default function FocusPage() {
               </h3>
               <button 
                 onClick={() => setShowManualModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold"
+                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
               >
                 ✕
               </button>
